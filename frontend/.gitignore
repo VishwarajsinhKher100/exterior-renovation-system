@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Production builds
+dist/
+dist-ssr/
+*.local
+
+# Logs & editor caches
+*.log
+.DS_Store
+
+# Environment variables
+.env
+.env.*
+!.env.example
