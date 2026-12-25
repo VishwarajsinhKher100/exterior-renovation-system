@@ -8,3 +8,5 @@ generated/*
 !generated/.gitkeep
 reports/*
 !reports/.gitkeep
+uploads/
+renovation.db

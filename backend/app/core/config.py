@@ -1,0 +1,35 @@
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_name: str = "Exterior Renovation API"
+    database_url: str = f"sqlite:///{BACKEND_ROOT / 'renovation.db'}"
+    uploads_dir: Path = BACKEND_ROOT / "uploads"
+
+    # File & dimension constraints
+    max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
+    min_width: int = 300
+    min_height: int = 200
+    max_width: int = 12000
+    max_height: int = 12000
+
+    # Optional separate processing copy (never mutates original)
+    processing_max_dimension: int = 2048
+    save_processing_copy: bool = False
+
+    # Configurable MVP quality heuristic thresholds
+    dark_luma_threshold: float = 45.0
+    bright_luma_threshold: float = 220.0
+    dark_clip_ratio_threshold: float = 0.35
+    bright_clip_ratio_threshold: float = 0.25
+    blur_laplacian_threshold: float = 80.0
+    structure_edge_density_min: float = 0.015
+    structure_edge_density_max: float = 0.45
+
+
+settings = Settings()
