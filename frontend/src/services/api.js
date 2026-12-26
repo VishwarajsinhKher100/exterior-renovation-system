@@ -113,6 +113,22 @@ export const deleteProject = async (projectId, { signal } = {}) => {
 };
 
 /**
+ * Fetches materials from GET /api/materials with optional category filter and search query.
+ */
+export const fetchMaterials = async ({ category, search, signal } = {}) => {
+  const params = {};
+  if (category && category !== "All") params.category = category;
+  if (search && search.trim()) params.search = search.trim();
+  const { data } = await api.get("/api/materials", { params, signal });
+  return Array.isArray(data) ? data : data?.materials || [];
+};
+
+export const fetchMaterialById = async (materialId, { signal } = {}) => {
+  const { data } = await api.get(`/api/materials/${materialId}`, { signal });
+  return data;
+};
+
+/**
  * Uploads the exterior house photo to POST /api/projects/upload.
  * Supports optional existing projectId to attach/replace the image on an existing project.
  */

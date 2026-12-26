@@ -4,16 +4,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.db.session import Base, engine
+from app.db.session import Base, SessionLocal, engine
 from app.models import project as _project_model, region as _region_model  # noqa: F401
+from app.models import material as _material_model  # noqa: F401
 from app.routes.projects import router as projects_router
 from app.routes.regions import router as regions_router
+from app.routes.materials import router as materials_router
+from app.services.material_seed import seed_materials
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_materials(db)
     yield
 
 
@@ -40,6 +45,7 @@ settings.uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(settings.uploads_dir)), name="uploads")
 app.include_router(projects_router)
 app.include_router(regions_router)
+app.include_router(materials_router)
 
 
 @app.get("/")
