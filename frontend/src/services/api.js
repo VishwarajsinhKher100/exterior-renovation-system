@@ -69,6 +69,50 @@ export const parseUploadError = (error) => {
 };
 
 /**
+ * General API error parser for project CRUD and dashboard requests.
+ */
+export const parseApiError = (error, fallback = "Request failed. Please try again.") => {
+  if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return {
+        message: "Unable to reach the server. Check your connection and try again.",
+        code: "NETWORK_ERROR",
+        status: null,
+      };
+    }
+    const data = error.response.data;
+    const detail = data?.detail;
+    const message =
+      (typeof detail === "object" && detail?.message) ||
+      (typeof detail === "string" && detail) ||
+      data?.message ||
+      `${fallback} (HTTP ${error.response.status}).`;
+    return {
+      message,
+      code: data?.code || `HTTP_${error.response.status}`,
+      status: error.response.status,
+    };
+  }
+  return { message: error?.message || fallback, code: "UNKNOWN_ERROR", status: null };
+};
+
+export const fetchProjects = async ({ signal } = {}) => {
+  const { data } = await api.get("/api/projects", { signal });
+  if (Array.isArray(data)) return data;
+  return data?.projects || data?.items || [];
+};
+
+export const createProject = async ({ name, signal } = {}) => {
+  const payload = { name: (name || "Untitled Renovation").trim() };
+  const { data } = await api.post("/api/projects", payload, { signal });
+  return data;
+};
+
+export const deleteProject = async (projectId, { signal } = {}) => {
+  await api.delete(`/api/projects/${projectId}`, { signal });
+};
+
+/**
  * Uploads the exterior house photo to POST /api/projects/upload.
  * Supports optional existing projectId to attach/replace the image on an existing project.
  */
