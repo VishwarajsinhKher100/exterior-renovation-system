@@ -5,10 +5,24 @@ import {
   validateImageFormat,
 } from "../utils/imageValidation";
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
 const revokeSafeUrl = (url) => {
   if (url && url.startsWith("blob:")) {
     URL.revokeObjectURL(url);
   }
+};
+
+const resolveMediaUrl = (url) => {
+  if (!url) return null;
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("blob:")
+  ) {
+    return url;
+  }
+  return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
 };
 
 /**
@@ -21,7 +35,7 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
   const [dimensions, setDimensions] = useState(projectState?.dimensions || null);
   const [status, setStatus] = useState(
     projectState?.project_id ? "uploaded" : "idle"
-  ); // idle | validating | uploading | uploaded | warning | error
+  );
   const [uploadProgress, setUploadProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState(null);
   const [serverIssues, setServerIssues] = useState([]);
@@ -29,6 +43,9 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
 
   const previewRef = useRef(localPreviewUrl);
   previewRef.current = localPreviewUrl;
+
+  const projectStateRef = useRef(projectState);
+  projectStateRef.current = projectState;
 
   const abortControllerRef = useRef(null);
 
@@ -45,6 +62,8 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
+      const prevState = projectStateRef.current || {};
+
       setStatus("uploading");
       setUploadProgress(0);
       setErrorMessage(null);
@@ -53,7 +72,7 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
       try {
         const response = await uploadProjectImage({
           file,
-          projectId: projectState?.project_id,
+          projectId: prevState.project_id,
           signal: controller.signal,
           onUploadProgress: (pct) => setUploadProgress(pct),
         });
@@ -61,14 +80,16 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
         const returnedProjectId =
           response?.project_id ??
           response?.projectId ??
-          projectState?.project_id ??
+          prevState.project_id ??
           null;
 
         const previewPath =
+          response?.image_metadata?.preview_url ??
           response?.preview_url ??
           response?.preview_path ??
           response?.image_url ??
-          previewRef.current;
+          prevState.preview_path ??
+          null;
 
         const rawQuality = response?.quality ?? response?.validation ?? null;
         const warnings = Array.isArray(rawQuality?.warnings)
@@ -112,7 +133,7 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
           };
 
         onProjectStateChange?.({
-          ...projectState,
+          ...prevState,
           project_id: returnedProjectId,
           preview_path: previewPath,
           image_metadata: metadata,
@@ -126,7 +147,9 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
           setErrorMessage(
             issueMessages[0] || "Image failed server quality validation."
           );
-          setServerIssues(errors.map((e) => (typeof e === "string" ? e : e?.message)).filter(Boolean));
+          setServerIssues(
+            errors.map((e) => (typeof e === "string" ? e : e?.message)).filter(Boolean)
+          );
           setStatus("error");
         } else if (qualityStatus === "warning") {
           setServerIssues(issueMessages);
@@ -145,7 +168,7 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
         setStatus("error");
       }
     },
-    [onProjectStateChange, projectState]
+    [onProjectStateChange]
   );
 
   const handleFileSelected = useCallback(
@@ -163,7 +186,6 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
         return;
       }
 
-      // Replace any previous local blob URL before creating a new one
       revokeSafeUrl(previewRef.current);
       const objectUrl = URL.createObjectURL(file);
       setLocalPreviewUrl(objectUrl);
@@ -194,8 +216,9 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
     setServerIssues([]);
     setStatus("idle");
 
+    const prevState = projectStateRef.current || {};
     onProjectStateChange?.({
-      ...projectState,
+      ...prevState,
       preview_path: null,
       image_metadata: null,
       dimensions: null,
@@ -203,9 +226,10 @@ export function useProjectImageUpload({ projectState, onProjectStateChange }) {
       quality_issues: [],
       quality_passed: false,
     });
-  }, [onProjectStateChange, projectState]);
+  }, [onProjectStateChange]);
 
-  const activePreviewSrc = localPreviewUrl || projectState?.preview_path || null;
+  const activePreviewSrc =
+    localPreviewUrl || resolveMediaUrl(projectState?.preview_path) || null;
   const activeMetadata = selectedFile
     ? {
         filename: selectedFile.name,

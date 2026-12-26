@@ -31,5 +31,16 @@ class Settings(BaseSettings):
     structure_edge_density_min: float = 0.015
     structure_edge_density_max: float = 0.45
 
+    # AI segmentation assist (pretrained SAM/SAM 2 or external adapter)
+    ai_assist_enabled: bool = True
+    ai_adapter_backend: str = "heuristic_fallback"  # "sam2" | "http" | "heuristic_fallback"
+    ai_checkpoint_path: Path | None = None
+    ai_model_cfg: str = "sam2_hiera_l.yaml"
+    ai_device: str = "cpu"
+    ai_external_url: str | None = None
+    ai_assist_timeout_sec: float = 15.0
+    ai_max_candidates: int = 3
+    ai_min_contour_area_ratio: float = 0.002
+
 
 settings = Settings()

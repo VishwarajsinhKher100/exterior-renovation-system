@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ExteriorImageUpload from "./components/ExteriorImageUpload";
+import BuildingRegionEditor from "./components/BuildingRegionEditor";
 
 export default function App() {
   const [screen, setScreen] = useState("upload"); // "upload" | "region"
@@ -21,24 +22,11 @@ export default function App() {
           onContinue={() => setScreen("region")}
         />
       ) : (
-        <section className="mx-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Screen 3 · Building Region Identification
-          </p>
-          <h1 className="mt-1 text-xl font-bold text-slate-900">
-            Project #{projectState.project_id}
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Preview path: <span className="font-mono">{projectState.preview_path}</span>
-          </p>
-          <button
-            type="button"
-            onClick={() => setScreen("upload")}
-            className="mt-5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Back to Image Upload
-          </button>
-        </section>
+        <BuildingRegionEditor
+          projectState={projectState}
+          onBack={() => setScreen("upload")}
+          onConfirmAll={() => {}}
+        />
       )}
     </main>
   );

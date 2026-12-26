@@ -5,8 +5,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.db.session import Base, engine
-from app.models import project as _project_model  # noqa: F401
+from app.models import project as _project_model, region as _region_model  # noqa: F401
 from app.routes.projects import router as projects_router
+from app.routes.regions import router as regions_router
 
 
 @asynccontextmanager
@@ -38,6 +39,7 @@ app.add_middleware(
 settings.uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(settings.uploads_dir)), name="uploads")
 app.include_router(projects_router)
+app.include_router(regions_router)
 
 
 @app.get("/")

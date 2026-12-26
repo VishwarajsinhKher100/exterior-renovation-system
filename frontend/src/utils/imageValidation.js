@@ -1,6 +1,17 @@
 export const ACCEPTED_MIME_TYPES = new Set(["image/jpeg", "image/png"]);
 export const ACCEPTED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png"]);
 
+const MIME_ALIASES = {
+  "image/pjpeg": "image/jpeg",
+  "image/jpg": "image/jpeg",
+  "image/x-png": "image/png",
+};
+
+export const normalizeMimeType = (mime = "") => {
+  const lower = mime.toLowerCase().trim();
+  return MIME_ALIASES[lower] || lower;
+};
+
 export const getFileExtension = (filename = "") => {
   const idx = filename.lastIndexOf(".");
   return idx >= 0 ? filename.slice(idx).toLowerCase() : "";
@@ -8,6 +19,7 @@ export const getFileExtension = (filename = "") => {
 
 /**
  * Validates both MIME type and file extension for JPG, JPEG, and PNG.
+ * Allows empty MIME types only when the filename extension is explicitly allowed.
  */
 export const validateImageFormat = (file) => {
   if (!file) {
@@ -15,10 +27,10 @@ export const validateImageFormat = (file) => {
   }
 
   const ext = getFileExtension(file.name);
-  const mime = (file.type || "").toLowerCase();
+  const mime = normalizeMimeType(file.type);
 
   const extValid = ACCEPTED_EXTENSIONS.has(ext);
-  const mimeValid = ACCEPTED_MIME_TYPES.has(mime);
+  const mimeValid = ACCEPTED_MIME_TYPES.has(mime) || (!mime && extValid);
 
   if (!extValid || !mimeValid) {
     return {

@@ -11,7 +11,7 @@ export const checkBackendHealth = async () => {
 };
 
 /**
- * Normalizes backend error responses (FastAPI detail strings, lists, or structured payloads)
+ * Normalizes backend error responses (FastAPI detail strings, lists, dicts, or structured payloads)
  * into a clean UI-friendly structure without discarding field/quality messages.
  */
 export const parseUploadError = (error) => {
@@ -26,10 +26,18 @@ export const parseUploadError = (error) => {
     }
 
     const data = error.response.data;
+    const detailObj =
+      data?.detail && typeof data.detail === "object" && !Array.isArray(data.detail)
+        ? data.detail
+        : null;
+
     const issues = [];
 
     if (Array.isArray(data?.issues)) {
       issues.push(...data.issues.map(String));
+    }
+    if (Array.isArray(detailObj?.issues)) {
+      issues.push(...detailObj.issues.map(String));
     }
     if (Array.isArray(data?.detail)) {
       for (const item of data.detail) {
@@ -41,6 +49,7 @@ export const parseUploadError = (error) => {
     }
 
     const message =
+      detailObj?.message ||
       data?.message ||
       (typeof data?.detail === "string" ? data.detail : null) ||
       `Upload failed (HTTP ${error.response.status}). Please try another image.`;
@@ -48,7 +57,7 @@ export const parseUploadError = (error) => {
     return {
       message,
       issues,
-      code: data?.code || `HTTP_${error.response.status}`,
+      code: detailObj?.code || data?.code || `HTTP_${error.response.status}`,
     };
   }
 
@@ -76,9 +85,6 @@ export const uploadProjectImage = async ({
   }
 
   const { data } = await api.post("/api/projects/upload", formData, {
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
     timeout: 30000,
     signal,
     onUploadProgress: (event) => {
@@ -88,6 +94,37 @@ export const uploadProjectImage = async ({
     },
   });
 
+  return data;
+};
+
+export const fetchProjectRegions = async (projectId) => {
+  const { data } = await api.get(`/api/projects/${projectId}/regions`);
+  return data;
+};
+
+export const createProjectRegion = async (projectId, payload) => {
+  const { data } = await api.post(`/api/projects/${projectId}/regions`, payload);
+  return data;
+};
+
+export const updateProjectRegion = async (projectId, regionId, payload) => {
+  const { data } = await api.put(
+    `/api/projects/${projectId}/regions/${regionId}`,
+    payload
+  );
+  return data;
+};
+
+export const deleteProjectRegion = async (projectId, regionId) => {
+  await api.delete(`/api/projects/${projectId}/regions/${regionId}`);
+};
+
+export const requestRegionSegmentAssist = async (projectId, payload) => {
+  const { data } = await api.post(
+    `/api/projects/${projectId}/regions/segment-assist`,
+    payload,
+    { timeout: 25000 }
+  );
   return data;
 };
 
