@@ -2,8 +2,11 @@ fastapi
 uvicorn
 sqlalchemy
 pydantic
+pydantic-settings
+httpx
 python-multipart
 Pillow
 numpy
 opencv-python
 reportlab
+pytest
