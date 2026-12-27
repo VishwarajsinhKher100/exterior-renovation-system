@@ -5,6 +5,7 @@ import BuildingRegionEditor from "./components/BuildingRegionEditor";
 import MaterialAssignmentWorkspace from "./components/MaterialAssignmentWorkspace";
 import BeforeAfterPreview from "./components/BeforeAfterPreview";
 import SurfaceAreaEstimator from "./components/SurfaceAreaEstimator";
+import QuantityEstimatorCard from "./components/QuantityEstimatorCard";
 import api, { fetchMaterials } from "./services/api";
 
 const EMPTY_PROJECT_STATE = {
@@ -55,7 +56,7 @@ export default function App() {
     };
   }, [screen, projectState.project_id]);
 
-  // Keep design version metadata synced when entering Screen 5
+  // Keep design version metadata synced when entering Before / After Preview
   useEffect(() => {
     if (screen !== "preview" || !projectState.project_id) return;
     let cancelled = false;
@@ -121,6 +122,11 @@ export default function App() {
     (projectState.project_id
       ? `/api/projects/${projectState.project_id}/original-image`
       : null);
+
+  const initialMeasuredArea =
+    projectState.measurements?.total_area_sq_ft ??
+    projectState.measurements?.total_surface_area ??
+    200;
 
   return (
     <main className="min-h-screen bg-slate-100 px-4 py-8 sm:px-6">
@@ -190,68 +196,13 @@ export default function App() {
               Back to Regions
             </button>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setScreen("measurements")}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Surface Area Estimates
-              </button>
-              <button
-                type="button"
-                onClick={() => setScreen("preview")}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-              >
-                Continue to Before / After
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {screen === "measurements" && projectState.project_id && (
-        <div className="mx-auto w-full max-w-6xl space-y-4">
-          <SurfaceAreaEstimator
-            key={`measurements-${projectState.project_id}`}
-            projectId={projectState.project_id}
-            regions={projectState.regions || []}
-            imageDimensions={
-              projectState.dimensions || projectState.image_metadata?.dimensions
-            }
-            onSaved={(summary) =>
-              setProjectState((prev) => ({
-                ...prev,
-                measurements: summary,
-              }))
-            }
-          />
-
-          <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => setScreen("materials")}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              onClick={() => setScreen("preview")}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
             >
-              Back to Materials
+              Continue to Before / After
             </button>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setScreen("dashboard")}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Dashboard
-              </button>
-              <button
-                type="button"
-                onClick={() => setScreen("preview")}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-              >
-                Continue to Before / After
-              </button>
-            </div>
           </div>
         </div>
       )}
@@ -273,13 +224,63 @@ export default function App() {
             onChangeMaterials={() => setScreen("materials")}
           />
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setScreen("materials")}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Back to Materials
+            </button>
+
             <button
               type="button"
               onClick={() => setScreen("measurements")}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              Continue to Area &amp; Quantity Estimates
+            </button>
+          </div>
+        </div>
+      )}
+
+      {screen === "measurements" && projectState.project_id && (
+        <div className="mx-auto w-full max-w-6xl space-y-4">
+          <SurfaceAreaEstimator
+            key={`measurements-${projectState.project_id}`}
+            projectId={projectState.project_id}
+            regions={projectState.regions || []}
+            imageDimensions={
+              projectState.dimensions || projectState.image_metadata?.dimensions
+            }
+            onSaved={(summary) =>
+              setProjectState((prev) => ({
+                ...prev,
+                measurements: summary,
+              }))
+            }
+          />
+
+          <QuantityEstimatorCard
+            key={`quantity-measurements-${projectState.project_id}`}
+            initialArea={initialMeasuredArea}
+          />
+
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setScreen("preview")}
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Review Surface Area Estimates
+              Back to Before / After
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setScreen("dashboard")}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              Finish &amp; Return to Dashboard
             </button>
           </div>
         </div>
