@@ -9,7 +9,9 @@ from app.models import project as _project_model, region as _region_model  # noq
 from app.models import material as _material_model  # noqa: F401
 from app.models import assignment as _assignment_model  # noqa: F401
 from app.models import redesign as _redesign_model  # noqa: F401
+from app.models import measurement as _measurement_model  # noqa: F401
 from app.routes.assignments import router as assignments_router
+from app.routes.measurements import router as measurements_router
 from app.routes.projects import router as projects_router
 from app.routes.regions import router as regions_router
 from app.routes.materials import router as materials_router
@@ -58,6 +60,7 @@ app.include_router(regions_router)
 app.include_router(materials_router)
 app.include_router(assignments_router)
 app.include_router(redesign_router)
+app.include_router(measurements_router)
 
 
 @app.get("/")

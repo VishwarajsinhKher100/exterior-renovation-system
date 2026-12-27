@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 from sqlalchemy import Boolean, Column, DateTime, Integer, JSON, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
 from app.services.image_quality import MVP_QUALITY_DISCLAIMER
@@ -41,4 +41,10 @@ class Project(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+    measurements = relationship(
+        "RegionMeasurement",
+        back_populates="project",
+        cascade="all, delete-orphan",
     )

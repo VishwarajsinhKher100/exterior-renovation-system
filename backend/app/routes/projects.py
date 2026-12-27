@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models.project import Project
 from app.models.region import BuildingRegion
+from app.schemas.measurement import MeasurementSummaryResponse
 from app.schemas.project import (
     ImageDimensions,
     ImageQualityReport,
@@ -22,6 +23,7 @@ from app.schemas.project import (
 )
 from app.services.image_quality import MSG_SUCCESS, MVP_QUALITY_DISCLAIMER
 from app.services.image_validation import read_and_validate_upload
+from app.services.measurement_service import build_measurement_summary
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -49,6 +51,7 @@ class ProjectDetailResponse(ProjectSummaryResponse):
     image_metadata: Optional[UploadedImageInfo] = None
     quality: Optional[ImageQualityReport] = None
     regions: list[dict] = []
+    measurements: Optional[MeasurementSummaryResponse] = None
 
 
 def _resolve_upload_root() -> Path:
@@ -230,6 +233,7 @@ def get_project(project_id: str, db: Session = Depends(get_db)) -> ProjectDetail
         }
         for r in regions
     ]
+    measurements = build_measurement_summary(db=db, project_id=project.id)
 
     return ProjectDetailResponse(
         id=project.id,
@@ -247,6 +251,7 @@ def get_project(project_id: str, db: Session = Depends(get_db)) -> ProjectDetail
         image_metadata=_build_image_metadata(project),
         quality=_build_quality_report(project),
         regions=serialized_regions,
+        measurements=measurements,
     )
 
 

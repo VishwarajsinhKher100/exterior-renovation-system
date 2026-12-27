@@ -4,6 +4,7 @@ import ExteriorImageUpload from "./components/ExteriorImageUpload";
 import BuildingRegionEditor from "./components/BuildingRegionEditor";
 import MaterialAssignmentWorkspace from "./components/MaterialAssignmentWorkspace";
 import BeforeAfterPreview from "./components/BeforeAfterPreview";
+import SurfaceAreaEstimator from "./components/SurfaceAreaEstimator";
 import api, { fetchMaterials } from "./services/api";
 
 const EMPTY_PROJECT_STATE = {
@@ -16,13 +17,15 @@ const EMPTY_PROJECT_STATE = {
   quality_issues: [],
   quality_passed: false,
   regions: [],
+  measurements: null,
   design_versions: [],
   active_version_number: 1,
   estimates: null,
 };
 
 export default function App() {
-  const [screen, setScreen] = useState("dashboard"); // "dashboard" | "upload" | "region" | "materials" | "preview"
+  // "dashboard" | "upload" | "region" | "materials" | "preview" | "measurements"
+  const [screen, setScreen] = useState("dashboard");
   const [projectState, setProjectState] = useState(EMPTY_PROJECT_STATE);
   const [catalogueMaterials, setCatalogueMaterials] = useState([]);
   const [loadingCatalogue, setLoadingCatalogue] = useState(false);
@@ -95,11 +98,17 @@ export default function App() {
       project_name: project?.name || "Untitled Renovation",
       preview_path: previewPath,
       image_metadata: project?.image_metadata || null,
-      dimensions: project?.dimensions || project?.image_metadata?.dimensions || null,
+      dimensions:
+        project?.dimensions ||
+        project?.image_metadata?.dimensions ||
+        (project?.width && project?.height
+          ? { width: project.width, height: project.height }
+          : null),
       quality: project?.quality || null,
       quality_issues: project?.quality_issues || [],
       quality_passed: Boolean(project?.quality_passed),
       regions,
+      measurements: project?.measurements || null,
       design_versions: Array.isArray(project?.design_versions) ? project.design_versions : [],
       active_version_number: project?.active_version_number ?? 1,
       estimates: project?.estimates || null,
@@ -184,6 +193,59 @@ export default function App() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
+                onClick={() => setScreen("measurements")}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Surface Area Estimates
+              </button>
+              <button
+                type="button"
+                onClick={() => setScreen("preview")}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              >
+                Continue to Before / After
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {screen === "measurements" && projectState.project_id && (
+        <div className="mx-auto w-full max-w-6xl space-y-4">
+          <SurfaceAreaEstimator
+            key={`measurements-${projectState.project_id}`}
+            projectId={projectState.project_id}
+            regions={projectState.regions || []}
+            imageDimensions={
+              projectState.dimensions || projectState.image_metadata?.dimensions
+            }
+            onSaved={(summary) =>
+              setProjectState((prev) => ({
+                ...prev,
+                measurements: summary,
+              }))
+            }
+          />
+
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setScreen("materials")}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Back to Materials
+            </button>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setScreen("dashboard")}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
                 onClick={() => setScreen("preview")}
                 className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
               >
@@ -195,20 +257,32 @@ export default function App() {
       )}
 
       {screen === "preview" && projectState.project_id && (
-        <BeforeAfterPreview
-          key={`preview-${projectState.project_id}`}
-          projectId={projectState.project_id}
-          originalImageSrc={originalImageSrc}
-          versions={projectState.design_versions || []}
-          activeVersionNumber={projectState.active_version_number || 1}
-          onSelectVersion={(versionNumber) =>
-            setProjectState((prev) => ({
-              ...prev,
-              active_version_number: versionNumber,
-            }))
-          }
-          onChangeMaterials={() => setScreen("materials")}
-        />
+        <div className="mx-auto w-full max-w-6xl space-y-4">
+          <BeforeAfterPreview
+            key={`preview-${projectState.project_id}`}
+            projectId={projectState.project_id}
+            originalImageSrc={originalImageSrc}
+            versions={projectState.design_versions || []}
+            activeVersionNumber={projectState.active_version_number || 1}
+            onSelectVersion={(versionNumber) =>
+              setProjectState((prev) => ({
+                ...prev,
+                active_version_number: versionNumber,
+              }))
+            }
+            onChangeMaterials={() => setScreen("materials")}
+          />
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setScreen("measurements")}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Review Surface Area Estimates
+            </button>
+          </div>
+        </div>
       )}
     </main>
   );

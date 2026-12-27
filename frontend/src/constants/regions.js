@@ -1,6 +1,8 @@
 export const REGION_TYPES = [
   { value: "Main Wall", stroke: "#2563eb", fill: "rgba(37, 99, 235, 0.24)", isOpening: false },
   { value: "Balcony", stroke: "#0d9488", fill: "rgba(13, 148, 136, 0.24)", isOpening: false },
+  { value: "Glass Railing", stroke: "#0891b2", fill: "rgba(8, 145, 178, 0.24)", isOpening: false },
+  { value: "Metal Railing", stroke: "#475569", fill: "rgba(71, 85, 105, 0.24)", isOpening: false },
   { value: "Pillar", stroke: "#7c3aed", fill: "rgba(124, 58, 237, 0.24)", isOpening: false },
   { value: "Parapet Wall", stroke: "#d97706", fill: "rgba(217, 119, 6, 0.24)", isOpening: false },
   { value: "Gate Area", stroke: "#db2777", fill: "rgba(219, 39, 119, 0.24)", isOpening: false },

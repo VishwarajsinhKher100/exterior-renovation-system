@@ -67,6 +67,8 @@ class SegmentAssistResponse(BaseModel):
 class RegionType(str, Enum):
     MAIN_WALL = "Main Wall"
     BALCONY = "Balcony"
+    GLASS_RAILING = "Glass Railing"
+    METAL_RAILING = "Metal Railing"
     PILLAR = "Pillar"
     PARAPET_WALL = "Parapet Wall"
     GATE_AREA = "Gate Area"
