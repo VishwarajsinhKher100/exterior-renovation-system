@@ -6,6 +6,7 @@ import MaterialAssignmentWorkspace from "./components/MaterialAssignmentWorkspac
 import BeforeAfterPreview from "./components/BeforeAfterPreview";
 import SurfaceAreaEstimator from "./components/SurfaceAreaEstimator";
 import QuantityEstimatorCard from "./components/QuantityEstimatorCard";
+import CostEstimationWorkspace from "./components/CostEstimationWorkspace";
 import api, { fetchMaterials } from "./services/api";
 
 const EMPTY_PROJECT_STATE = {
@@ -30,6 +31,10 @@ export default function App() {
   const [projectState, setProjectState] = useState(EMPTY_PROJECT_STATE);
   const [catalogueMaterials, setCatalogueMaterials] = useState([]);
   const [loadingCatalogue, setLoadingCatalogue] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [screen]);
 
   // Load materials when entering the assignments screen.
   useEffect(() => {
@@ -246,6 +251,14 @@ export default function App() {
 
       {screen === "measurements" && projectState.project_id && (
         <div className="mx-auto w-full max-w-6xl space-y-4">
+          <div className="flex justify-end">
+            <a
+              href="#cost-estimation"
+              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+            >
+              Jump to Cost Estimation
+            </a>
+          </div>
           <SurfaceAreaEstimator
             key={`measurements-${projectState.project_id}`}
             projectId={projectState.project_id}
@@ -264,6 +277,14 @@ export default function App() {
           <QuantityEstimatorCard
             key={`quantity-measurements-${projectState.project_id}`}
             initialArea={initialMeasuredArea}
+          />
+
+          <CostEstimationWorkspace
+            key={`cost-measurements-${projectState.project_id}`}
+            projectId={projectState.project_id}
+            designVersion={projectState.active_version_number || 1}
+            regions={projectState.regions || []}
+            measurements={projectState.measurements}
           />
 
           <div className="flex items-center justify-between">
