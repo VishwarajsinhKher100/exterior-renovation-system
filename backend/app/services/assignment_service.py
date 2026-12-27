@@ -1,7 +1,10 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from models.assignment import DesignVersion, MaterialAssignment
+from app.models.assignment import DesignVersion, MaterialAssignment
+from app.models.material import Material
+from app.models.project import Project
+from app.models.region import BuildingRegion
 
 OPENING_REGION_TYPES = {"window", "door", "opening", "glazing"}
 
@@ -10,20 +13,19 @@ class AssignmentService:
     def __init__(self, db: Session):
         self.db = db
 
-    def _get_project_or_404(self, project_id: int):
-        from models.project import Project  # Align with existing model module
-
+    def _get_project_or_404(self, project_id: str) -> Project:
         project = self.db.query(Project).filter(Project.id == project_id).first()
         if not project:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
         return project
 
-    def _get_region_in_project(self, project_id: int, region_id: int):
-        from models.region import Region
-
+    def _get_region_in_project(self, project_id: str, region_id: str) -> BuildingRegion:
         region = (
-            self.db.query(Region)
-            .filter(Region.id == region_id, Region.project_id == project_id)
+            self.db.query(BuildingRegion)
+            .filter(
+                BuildingRegion.id == region_id,
+                BuildingRegion.project_id == project_id,
+            )
             .first()
         )
         if not region:
@@ -33,15 +35,13 @@ class AssignmentService:
             )
         return region
 
-    def _get_material_or_404(self, material_id: int):
-        from models.material import Material
-
+    def _get_material_or_404(self, material_id: str) -> Material:
         material = self.db.query(Material).filter(Material.id == material_id).first()
         if not material:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Material not found")
         return material
 
-    def ensure_default_version(self, project_id: int) -> DesignVersion:
+    def ensure_default_version(self, project_id: str) -> DesignVersion:
         versions = (
             self.db.query(DesignVersion)
             .filter(DesignVersion.project_id == project_id)
@@ -67,7 +67,7 @@ class AssignmentService:
         self.db.refresh(v1)
         return v1
 
-    def _resolve_version(self, project_id: int, version_id: int | None) -> DesignVersion:
+    def _resolve_version(self, project_id: str, version_id: int | None) -> DesignVersion:
         active = self.ensure_default_version(project_id)
         if version_id is None:
             return active
@@ -82,7 +82,7 @@ class AssignmentService:
 
     def create_version(
         self,
-        project_id: int,
+        project_id: str,
         label: str | None = None,
         duplicate_from_version_id: int | None = None,
         set_active: bool = True,
@@ -140,7 +140,7 @@ class AssignmentService:
         self.db.refresh(new_version)
         return new_version
 
-    def activate_version(self, project_id: int, version_id: int) -> DesignVersion:
+    def activate_version(self, project_id: str, version_id: int) -> DesignVersion:
         self._get_project_or_404(project_id)
         target = self._resolve_version(project_id, version_id)
         versions = (
@@ -156,9 +156,9 @@ class AssignmentService:
 
     def upsert_assignment(
         self,
-        project_id: int,
-        region_id: int,
-        material_id: int,
+        project_id: str,
+        region_id: str,
+        material_id: str,
         design_version_id: int | None = None,
         allow_opening_override: bool = False,
     ) -> MaterialAssignment:
@@ -173,7 +173,7 @@ class AssignmentService:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(
-                    f"Region '{region.name}' is an opening ({region_type}). "
+                    f"Region '{region.label}' is an opening ({region_type}). "
                     "Pass allow_opening_override=true to assign a finish material."
                 ),
             )
@@ -188,8 +188,8 @@ class AssignmentService:
             .first()
         )
 
-        rate = float(getattr(material, "rate", getattr(material, "unit_rate", 0.0)))
-        coverage = float(getattr(material, "coverage_sqft_per_unit", getattr(material, "coverage", 1.0)))
+        rate = float(material.material_rate)
+        coverage = float(material.coverage_per_unit)
         labour_rate = float(getattr(material, "labour_rate", 0.0))
         wastage = float(getattr(material, "wastage_percentage", 0.0))
         unit = getattr(material, "unit", "sqft")
@@ -223,8 +223,8 @@ class AssignmentService:
 
     def remove_assignment(
         self,
-        project_id: int,
-        region_id: int,
+        project_id: str,
+        region_id: str,
         design_version_id: int | None = None,
     ) -> None:
         self._get_project_or_404(project_id)
@@ -244,9 +244,9 @@ class AssignmentService:
 
     def refresh_rates_from_catalogue(
         self,
-        project_id: int,
+        project_id: str,
         design_version_id: int | None = None,
-        region_ids: list[int] | None = None,
+        region_ids: list[str] | None = None,
     ) -> int:
         self._get_project_or_404(project_id)
         version = self._resolve_version(project_id, design_version_id)
@@ -261,8 +261,8 @@ class AssignmentService:
         rows = query.all()
         for row in rows:
             material = self._get_material_or_404(row.material_id)
-            row.saved_material_rate = float(getattr(material, "rate", getattr(material, "unit_rate", 0.0)))
-            row.saved_coverage = float(getattr(material, "coverage_sqft_per_unit", getattr(material, "coverage", 1.0)))
+            row.saved_material_rate = float(material.material_rate)
+            row.saved_coverage = float(material.coverage_per_unit)
             row.saved_labour_rate = float(getattr(material, "labour_rate", 0.0))
             row.saved_wastage_percentage = float(getattr(material, "wastage_percentage", 0.0))
             row.saved_unit = getattr(material, "unit", "sqft")

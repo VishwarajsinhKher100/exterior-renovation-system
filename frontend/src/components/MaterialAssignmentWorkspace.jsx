@@ -1,13 +1,37 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { assignmentsApi } from "../api/assignmentsApi";
+import decorativePanelsImage from "../assets/sample_data/materials/decorative-panels.jpg";
+import exteriorPaintImage from "../assets/sample_data/materials/exterior-paint.jpg";
+import glassRailingImage from "../assets/sample_data/materials/glass-railing.jpg";
+import metalRailingImage from "../assets/sample_data/materials/metal-railing.jpg";
+import stoneCladdingImage from "../assets/sample_data/materials/stone-cladding.jpg";
+import textureFinishImage from "../assets/sample_data/materials/texture-finish.jpg";
+import wallTilesImage from "../assets/sample_data/materials/wall-tiles.jpg";
 
 const OPENING_TYPES = new Set(["window", "door", "opening", "glazing"]);
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const MATERIAL_IMAGES = {
+  "decorative-panels.jpg": decorativePanelsImage,
+  "exterior-paint.jpg": exteriorPaintImage,
+  "glass-railing.jpg": glassRailingImage,
+  "metal-railing.jpg": metalRailingImage,
+  "stone-cladding.jpg": stoneCladdingImage,
+  "texture-finish.jpg": textureFinishImage,
+  "wall-tiles.jpg": wallTilesImage,
+};
+
+function resolveMaterialImage(previewImage) {
+  if (!previewImage) return null;
+  if (/^https?:\/\//i.test(previewImage)) return previewImage;
+  const filename = previewImage.split(/[?#]/, 1)[0].split("/").pop();
+  if (MATERIAL_IMAGES[filename]) return MATERIAL_IMAGES[filename];
+  return `${API_BASE}${previewImage.startsWith("/") ? "" : "/"}${previewImage}`;
+}
 
 export default function MaterialAssignmentWorkspace({
   projectId,
   regions = [],
   materials = [],
-  onAssignmentsChange,
 }) {
   const [versions, setVersions] = useState([]);
   const [activeVersionId, setActiveVersionId] = useState(null);
@@ -23,6 +47,7 @@ export default function MaterialAssignmentWorkspace({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [brokenImages, setBrokenImages] = useState({});
 
   const loadBundle = async (versionId = null) => {
     setLoading(true);
@@ -33,7 +58,6 @@ export default function MaterialAssignmentWorkspace({
       setActiveVersionId(data.active_version_id);
       setSelectedVersionId(versionId ?? data.active_version_id);
       setAssignments(data.assignments || []);
-      onAssignmentsChange?.(data.assignments || []);
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to load assignments.");
     } finally {
@@ -83,7 +107,7 @@ export default function MaterialAssignmentWorkspace({
     try {
       await assignmentsApi.upsertAssignment(projectId, {
         region_id: selectedRegion.id,
-        material_id: material.id,
+        material_id: material.material_id ?? material.id,
         design_version_id: selectedVersionId,
         allow_opening_override: allowOpeningOverride,
       });
@@ -333,16 +357,39 @@ export default function MaterialAssignmentWorkspace({
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredMaterials.map((mat) => {
             const disabled = saving || !selectedRegion || (isOpeningRegion && !allowOpeningOverride);
+            const materialId = mat.material_id ?? mat.id;
+            const imageSrc = resolveMaterialImage(mat.preview_image);
             return (
               <div
-                key={mat.id}
+                key={materialId}
                 className="flex flex-col justify-between rounded-lg border p-4 hover:border-slate-400"
               >
                 <div>
+                  <div className="mb-3 h-32 overflow-hidden rounded-md bg-slate-100">
+                    {imageSrc && !brokenImages[materialId] ? (
+                      <img
+                        src={imageSrc}
+                        alt={`${mat.name} material preview`}
+                        onError={() =>
+                          setBrokenImages((previous) => ({
+                            ...previous,
+                            [materialId]: true,
+                          }))
+                        }
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300 text-xs font-semibold text-slate-700">
+                        {mat.category}
+                      </div>
+                    )}
+                  </div>
                   <div className="font-semibold text-slate-900">{mat.name}</div>
                   <div className="mt-2 space-y-1 text-xs text-slate-600">
-                    <div>Rate: ₹{mat.rate} / {mat.unit || "sqft"}</div>
-                    <div>Coverage: {mat.coverage_sqft_per_unit ?? mat.coverage} sqft/unit</div>
+                    <div>Rate: ₹{mat.rate ?? mat.material_rate} / {mat.unit || "sqft"}</div>
+                    <div>
+                      Coverage: {mat.coverage_sqft_per_unit ?? mat.coverage ?? mat.coverage_per_unit} sqft/unit
+                    </div>
                     <div>Labour Rate: ₹{mat.labour_rate ?? 0} / {mat.unit || "sqft"}</div>
                     <div>Wastage: {mat.wastage_percentage ?? 0}%</div>
                   </div>
@@ -353,7 +400,8 @@ export default function MaterialAssignmentWorkspace({
                   onClick={() => handleAssignMaterial(mat)}
                   className="mt-4 w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {assignmentByRegion.get(selectedRegion?.id)?.material_id === mat.id
+                  {assignmentByRegion.get(selectedRegion?.id)?.material_id ===
+                  (mat.material_id ?? mat.id)
                     ? "Assigned (Re-save)"
                     : "Assign to Region"}
                 </button>

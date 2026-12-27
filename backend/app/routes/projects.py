@@ -5,6 +5,7 @@ from typing import Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -56,6 +57,25 @@ def _resolve_upload_root() -> Path:
         if val:
             return Path(val).resolve()
     return (Path(__file__).resolve().parents[2] / "uploads").resolve()
+
+
+@router.get("/{project_id}/original-image")
+def get_original_image(project_id: str, db: Session = Depends(get_db)) -> FileResponse:
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project or not project.relative_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Original project image not found",
+        )
+
+    upload_root = settings.uploads_dir.resolve()
+    image_path = (upload_root / project.relative_path).resolve()
+    if not image_path.is_relative_to(upload_root) or not image_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Original project image not found",
+        )
+    return FileResponse(image_path)
 
 
 def _derive_status(project: Project, regions_count: int) -> str:

@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from db.session import get_db
-from models.assignment import DesignVersion, MaterialAssignment
-from schemas.assignment import (
+from app.db.session import get_db
+from app.models.assignment import DesignVersion, MaterialAssignment
+from app.models.material import Material
+from app.models.region import BuildingRegion
+from app.schemas.assignment import (
     AssignmentRefreshRequest,
     AssignmentsBundleOut,
     AssignmentUpsertRequest,
@@ -11,14 +13,14 @@ from schemas.assignment import (
     DesignVersionOut,
     MaterialAssignmentOut,
 )
-from services.assignment_service import AssignmentService
+from app.services.assignment_service import AssignmentService
 
 router = APIRouter(prefix="/api/projects/{project_id}", tags=["assignments"])
 
 
 @router.get("/assignments", response_model=AssignmentsBundleOut)
 def get_assignments(
-    project_id: int,
+    project_id: str,
     version_id: int | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
@@ -34,10 +36,12 @@ def get_assignments(
         .all()
     )
 
-    from models.region import Region
-    from models.material import Material
-
-    regions = {r.id: r for r in db.query(Region).filter(Region.project_id == project_id).all()}
+    regions = {
+        r.id: r
+        for r in db.query(BuildingRegion)
+        .filter(BuildingRegion.project_id == project_id)
+        .all()
+    }
     materials = {m.id: m for m in db.query(Material).all()}
 
     rows = (
@@ -73,7 +77,7 @@ def get_assignments(
             design_version_id=r.design_version_id,
             version_number=target_version.version_number,
             region_id=r.region_id,
-            region_name=regions[r.region_id].name if r.region_id in regions else f"Region {r.region_id}",
+            region_name=regions[r.region_id].label if r.region_id in regions else f"Region {r.region_id}",
             region_type=getattr(regions.get(r.region_id), "region_type", "wall"),
             material_id=r.material_id,
             material_name=materials[r.material_id].name if r.material_id in materials else f"Material {r.material_id}",
@@ -98,7 +102,7 @@ def get_assignments(
 
 @router.post("/assignments", response_model=MaterialAssignmentOut)
 def upsert_assignment(
-    project_id: int,
+    project_id: str,
     payload: AssignmentUpsertRequest,
     db: Session = Depends(get_db),
 ):
@@ -120,7 +124,7 @@ def upsert_assignment(
         design_version_id=row.design_version_id,
         version_number=version.version_number,
         region_id=row.region_id,
-        region_name=region.name,
+        region_name=region.label,
         region_type=getattr(region, "region_type", "wall"),
         material_id=row.material_id,
         material_name=material.name,
@@ -136,8 +140,8 @@ def upsert_assignment(
 
 @router.delete("/assignments/{region_id}", status_code=204)
 def delete_assignment(
-    project_id: int,
-    region_id: int,
+    project_id: str,
+    region_id: str,
     version_id: int | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
@@ -146,7 +150,7 @@ def delete_assignment(
 
 @router.post("/assignments/refresh-rates")
 def refresh_assignment_rates(
-    project_id: int,
+    project_id: str,
     payload: AssignmentRefreshRequest,
     db: Session = Depends(get_db),
 ):
@@ -160,7 +164,7 @@ def refresh_assignment_rates(
 
 @router.post("/versions", response_model=DesignVersionOut, status_code=201)
 def create_version(
-    project_id: int,
+    project_id: str,
     payload: DesignVersionCreate,
     db: Session = Depends(get_db),
 ):
@@ -182,7 +186,7 @@ def create_version(
 
 
 @router.post("/versions/{version_id}/activate", response_model=DesignVersionOut)
-def activate_version(project_id: int, version_id: int, db: Session = Depends(get_db)):
+def activate_version(project_id: str, version_id: int, db: Session = Depends(get_db)):
     v = AssignmentService(db).activate_version(project_id, version_id)
     return DesignVersionOut(
         id=v.id,

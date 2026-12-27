@@ -10,6 +10,9 @@ export const checkBackendHealth = async () => {
   return data;
 };
 
+export const resolveApiUrl = (path) =>
+  new URL(path, api.defaults.baseURL || window.location.origin).toString();
+
 /**
  * Normalizes backend error responses (FastAPI detail strings, lists, dicts, or structured payloads)
  * into a clean UI-friendly structure without discarding field/quality messages.

@@ -1,16 +1,13 @@
 from datetime import datetime, timezone
-from sqlalchemy import (
-    Boolean,
-    Column,
-    DateTime,
-    Float,
-    ForeignKey,
-    Integer,
-    String,
-    UniqueConstraint,
-)
-from sqlalchemy.orm import relationship
-from db.session import Base  # Adjust to match existing Base import
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.session import Base
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 class DesignVersion(Base):
@@ -19,15 +16,21 @@ class DesignVersion(Base):
         UniqueConstraint("project_id", "version_number", name="uq_project_version_number"),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
-    version_number = Column(Integer, nullable=False)
-    label = Column(String(120), nullable=False)  # e.g., "Design 1: White paint + stone cladding"
-    is_active = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False
+    )
 
-    assignments = relationship(
-        "MaterialAssignment",
+    assignments: Mapped[list["MaterialAssignment"]] = relationship(
         back_populates="version",
         cascade="all, delete-orphan",
     )
@@ -44,30 +47,41 @@ class MaterialAssignment(Base):
         ),
     )
 
-    assignment_id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
-    design_version_id = Column(
-        Integer,
+    assignment_id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    design_version_id: Mapped[int] = mapped_column(
         ForeignKey("design_versions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    region_id = Column(Integer, ForeignKey("regions.id", ondelete="CASCADE"), nullable=False, index=True)
-    material_id = Column(Integer, ForeignKey("materials.id", ondelete="RESTRICT"), nullable=False, index=True)
-
-    # Immutable snapshots captured at assignment or explicit refresh time
-    saved_material_rate = Column(Float, nullable=False)
-    saved_coverage = Column(Float, nullable=False)
-    saved_labour_rate = Column(Float, nullable=False, default=0.0)
-    saved_wastage_percentage = Column(Float, nullable=False, default=0.0)
-    saved_unit = Column(String(32), nullable=False, default="sqft")
-    override_opening_warning = Column(Boolean, default=False, nullable=False)
-
-    updated_at = Column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+    region_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("building_regions.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
+    )
+    material_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("materials.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
     )
 
-    version = relationship("DesignVersion", back_populates="assignments")
+    saved_material_rate: Mapped[float] = mapped_column(Float, nullable=False)
+    saved_coverage: Mapped[float] = mapped_column(Float, nullable=False)
+    saved_labour_rate: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    saved_wastage_percentage: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    saved_unit: Mapped[str] = mapped_column(String(32), default="sqft", nullable=False)
+    override_opening_warning: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+    version: Mapped[DesignVersion] = relationship(back_populates="assignments")

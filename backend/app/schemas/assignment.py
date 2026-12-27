@@ -1,48 +1,47 @@
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DesignVersionCreate(BaseModel):
-    label: Optional[str] = Field(default=None, max_length=120)
-    duplicate_from_version_id: Optional[int] = None
+    label: str | None = Field(default=None, max_length=120)
+    duplicate_from_version_id: int | None = None
     set_active: bool = True
 
 
 class DesignVersionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
-    project_id: int
+    project_id: str
     version_number: int
     label: str
     is_active: bool
     assignment_count: int = 0
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class AssignmentUpsertRequest(BaseModel):
-    region_id: int
-    material_id: int
-    design_version_id: Optional[int] = None  # Defaults to active version
+    region_id: str
+    material_id: str
+    design_version_id: int | None = None
     allow_opening_override: bool = False
 
 
 class AssignmentRefreshRequest(BaseModel):
-    design_version_id: Optional[int] = None
-    region_ids: Optional[list[int]] = None  # None refreshes all assignments in version
+    design_version_id: int | None = None
+    region_ids: list[str] | None = None
 
 
 class MaterialAssignmentOut(BaseModel):
     assignment_id: int
-    project_id: int
+    project_id: str
     design_version_id: int
     version_number: int
-    region_id: int
+    region_id: str
     region_name: str
     region_type: str
-    material_id: int
+    material_id: str
     material_name: str
     saved_material_rate: float
     saved_coverage: float
@@ -54,7 +53,7 @@ class MaterialAssignmentOut(BaseModel):
 
 
 class AssignmentsBundleOut(BaseModel):
-    project_id: int
+    project_id: str
     active_version_id: int
     versions: list[DesignVersionOut]
     assignments: list[MaterialAssignmentOut]

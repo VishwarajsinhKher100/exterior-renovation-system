@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     app_name: str = "Exterior Renovation API"
     database_url: str = f"sqlite:///{BACKEND_ROOT / 'renovation.db'}"
     uploads_dir: Path = BACKEND_ROOT / "uploads"
+    generated_dir: Path = BACKEND_ROOT / "generated"
 
     # File & dimension constraints
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
