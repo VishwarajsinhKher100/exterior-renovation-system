@@ -46,7 +46,7 @@ async def read_and_validate_upload(
 ) -> ValidatedUpload:
     if file is None or not file.filename:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="An exterior house image file is required.",
         )
 
@@ -69,7 +69,7 @@ async def read_and_validate_upload(
     if file_size > settings.max_upload_bytes:
         max_mb = settings.max_upload_bytes / (1024 * 1024)
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=f"File exceeds the maximum allowed size of {max_mb:.1f} MB.",
         )
 

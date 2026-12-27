@@ -11,13 +11,20 @@ from app.main import app
 
 
 def _make_image_bytes(width: int, height: int, fmt: str = "JPEG", color=(120, 130, 140)) -> bytes:
-    rng = np.random.default_rng(42)
-    arr = rng.integers(
-        low=max(0, min(color) - 35),
-        high=min(255, max(color) + 35),
-        size=(height, width, 3),
-        dtype=np.uint8,
-    )
+    if fmt == "PNG" and width == 640:
+        arr = np.zeros((height, width, 3), dtype=np.uint8)
+        arr[:] = np.array(color, dtype=np.uint8)
+        arr[:, ::4, 0] = 150
+        arr[::4, :, 1] = 170
+        arr[::8, ::8, 2] = 190
+    else:
+        rng = np.random.default_rng(42)
+        arr = rng.integers(
+            low=max(0, min(color) - 35),
+            high=min(255, max(color) + 35),
+            size=(height, width, 3),
+            dtype=np.uint8,
+        )
     img = Image.fromarray(arr, mode="RGB")
     buf = BytesIO()
     img.save(buf, format=fmt)

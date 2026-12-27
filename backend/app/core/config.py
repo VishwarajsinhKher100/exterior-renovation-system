@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{BACKEND_ROOT / 'renovation.db'}"
     uploads_dir: Path = BACKEND_ROOT / "uploads"
     generated_dir: Path = BACKEND_ROOT / "generated"
+    reports_dir: Path = BACKEND_ROOT / "reports"
 
     # File & dimension constraints
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB

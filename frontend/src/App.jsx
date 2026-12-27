@@ -7,6 +7,7 @@ import BeforeAfterPreview from "./components/BeforeAfterPreview";
 import SurfaceAreaEstimator from "./components/SurfaceAreaEstimator";
 import QuantityEstimatorCard from "./components/QuantityEstimatorCard";
 import CostEstimationWorkspace from "./components/CostEstimationWorkspace";
+import DownloadReportButton from "./components/DownloadReportButton";
 import api, { fetchMaterials } from "./services/api";
 
 const EMPTY_PROJECT_STATE = {
@@ -26,7 +27,7 @@ const EMPTY_PROJECT_STATE = {
 };
 
 export default function App() {
-  // "dashboard" | "upload" | "region" | "materials" | "preview" | "measurements"
+  // "dashboard" | "upload" | "region" | "materials" | "preview" | "measurements" | "report"
   const [screen, setScreen] = useState("dashboard");
   const [projectState, setProjectState] = useState(EMPTY_PROJECT_STATE);
   const [catalogueMaterials, setCatalogueMaterials] = useState([]);
@@ -101,7 +102,7 @@ export default function App() {
     setProjectState({
       ...EMPTY_PROJECT_STATE,
       project_id: id,
-      project_name: project?.name || "Untitled Renovation",
+      project_name: project?.project_name || project?.name || "Untitled Renovation",
       preview_path: previewPath,
       image_metadata: project?.image_metadata || null,
       dimensions:
@@ -294,6 +295,59 @@ export default function App() {
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               Back to Before / After
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setScreen("report")}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              Continue to Report
+            </button>
+          </div>
+        </div>
+      )}
+
+      {screen === "report" && projectState.project_id && (
+        <div className="mx-auto w-full max-w-4xl space-y-4">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-6">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-700">
+                Screen 7 of 7
+              </p>
+              <h1 className="mt-2 text-2xl font-bold text-slate-900">
+                Renovation Report
+              </h1>
+              <p className="mt-2 text-sm text-slate-600">
+                Download the complete project PDF, including areas, quantities,
+                material assignments, costs, and generated previews.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+              <div className="mb-4">
+                <p className="text-sm font-semibold text-slate-900">
+                  {projectState.project_name || "Untitled Renovation"}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Design Version {projectState.active_version_number || 1}
+                </p>
+              </div>
+              <DownloadReportButton
+                projectId={projectState.project_id}
+                projectName={projectState.project_name}
+                designVersion={projectState.active_version_number || 1}
+              />
+            </div>
+          </section>
+
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setScreen("measurements")}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Back to Estimation
             </button>
 
             <button

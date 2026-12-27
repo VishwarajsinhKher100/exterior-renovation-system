@@ -182,7 +182,7 @@ def create_region(
         )
     except MaskValidationError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
 
@@ -268,7 +268,7 @@ def update_region(
     if payload.polygon_coordinates is not None:
         if compute_normalized_polygon_area(payload.polygon_coordinates) < 1e-5:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Polygon is degenerate or has zero area.",
             )
         row.polygon_coordinates = [pt.model_dump() for pt in payload.polygon_coordinates]
@@ -298,7 +298,7 @@ def update_region(
             )
         except MaskValidationError as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=str(exc),
             ) from exc
         row.mask_relative_path = mask_info.relative_path

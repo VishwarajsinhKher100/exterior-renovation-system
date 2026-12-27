@@ -20,6 +20,7 @@ from app.routes.regions import router as regions_router
 from app.routes.materials import router as materials_router
 from app.routes.redesign import router as redesign_router
 from app.services.material_seed import seed_materials
+from app.routes import report
 
 
 @asynccontextmanager
@@ -66,7 +67,7 @@ app.include_router(redesign_router)
 app.include_router(measurements_router)
 app.include_router(quantities_router)
 app.include_router(estimation_router)
-
+app.include_router(report.router)
 
 @app.get("/")
 def root():

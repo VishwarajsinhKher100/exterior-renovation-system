@@ -172,7 +172,7 @@ def create_project(
     clean_name = payload.name.strip()
     if not clean_name:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Project name is required.",
         )
 
